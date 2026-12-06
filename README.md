@@ -31,8 +31,8 @@ NAV Guard turns those three rules into one onchain call.
 |---|---|
 | NAVGuard | [0x009960c48620a44b3eb769B9f138bFA9A3e6B70d](https://sepolia.basescan.org/address/0x009960c48620a44b3eb769B9f138bFA9A3e6B70d) |
 | GuardedQuote | [0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793](https://sepolia.basescan.org/address/0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793) |
-| Publish batch 1 (118 tokens) | [0xdf3061…0a33](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
-| Publish batch 2 (118 tokens) | [0x155846…e3f9](https://sepolia.basescan.org/tx/0x155846a26e4d9440347547e0e56c76ae88b2c6f4eb5463967535c70279b3e3f9) |
+| Publish batch 1 (120 tokens) | [0xdf3061…0a33](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
+| Publish batch 2 (116 tokens) | [0x155846…e3f9](https://sepolia.basescan.org/tx/0x155846a26e4d9440347547e0e56c76ae88b2c6f4eb5463967535c70279b3e3f9) |
 | Quoted: 100 SNDKc = $78,996 official vs $631,968 double-counted | [0x803f0b…1703](https://sepolia.basescan.org/tx/0x803f0b3bf4ae2679d58103d58a597f8c0818cf6d9764cb31fcf53845296a1703) |
 | Refused: RKTc, reason NO_NAV | [0xc487ca…b9d8](https://sepolia.basescan.org/tx/0xc487cad18264a06f74100e178d2a2ed2ea8dd2b35c29b5950a1b6dacff95b9d8) |
 
