@@ -74,7 +74,7 @@ document.getElementById("go").onclick=async()=>{const v=document.getElementById(
   const ok=BigInt("0x"+x.slice(2,66))==1n,why=Number(BigInt("0x"+x.slice(66,130))),val=BigInt("0x"+x.slice(130,194));
   a.innerHTML=(t?t.symbol+": ":"")+(ok?`<b class="ok">OK to price</b> at ${usd(val)} per token (official NAV, already includes the multiplier)`:`<b class="bad">Don't price it: ${R[why]}</b>`);}catch(e){a.textContent="RPC error, try again";}};
 document.getElementById("q").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("go").click();});
-async function ix(){const IX=D.index.address;const sel={lastIncluded:"0x4a8d9a3c",lastLevelE8:"0x0b9fd1fd"};
+async function ix(){const IX=D.index.address;
  const syms="ANTc CRCLc TSLAc GOOGLc SNDKc MSTRc RKTc FUNc LYFTc APPc QXOc QBTSc".split(" ");
  const toks=syms.map(s=>D.tokens.find(t=>t.symbol==s));
  const reqs=toks.map((t,i)=>({jsonrpc:"2.0",id:i,method:"eth_call",params:[{to:D.guard,data:enc("0xc23697a8",t.address)},"latest"]}));
