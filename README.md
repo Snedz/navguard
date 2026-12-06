@@ -12,7 +12,7 @@ From the official API at the snapshot in `snapshots/` (fetched Dec 5, 2026):
 - **13** have `multiplier ≠ 1`. **SNDKc has multiplier 8.** `nav_price` is already a per-token, total-return value (underlying price × multiplier). An integrator who follows "always apply the multiplier" on top of `nav_price` values SNDKc collateral **8× too high** ($6,319.68 per token instead of $789.96).
 - NAV feeds **freeze** off-hours and during corporate actions. The docs say: *"never settle or liquidate against a frozen feed."*
 
-- Found while building: the API returns `multiplier` as a JSON float, so 12 of 13 non-1 multipliers differ from the exact onchain WAD value in the last digits (GOOGLc: API `1000377118676784200`, onchain `1000377118676784179`). NAV Guard publishes the exact onchain value.
+- Found while building: the API serializes `multiplier` as a JSON number with float precision (~17 significant digits), so 12 of 13 non-1 multipliers differ from the exact onchain WAD value in the last digits (GOOGLc: API `1000377118676784200`, onchain `1000377118676784179`). NAV Guard publishes the exact onchain value.
 
 NAV Guard turns those rules into one onchain call.
 
@@ -26,7 +26,18 @@ NAV Guard turns those rules into one onchain call.
    - `NO_NAV`: no official NAV, so no price is returned (never a guessed or last-known one)
    - `STALE_NAV`: `nav_price_updated_at` older than 96h (frozen feed)
    - `MULTIPLIER_CHANGED`: the multiplier moved since the last publish (corporate action in progress)
-3. `GuardedQuote` is an example integration. It values a position through the guard and emits `Quoted(token, amount, officialUsd, doubleCountedUsd)` or `Refused(token, amount, reason)`. **It holds no tokens and has no transfer, swap or order functions.**
+3. `GuardedQuote` is a no-custody example: it values a position through the guard and emits `Quoted(token, amount, officialUsd, doubleCountedUsd)` or `Refused(token, amount, reason)`. `GuardedLendingDemo` (below) puts the guard in a borrow path with testnet play tokens. **Nothing here touches a real tokenized stock or offers trading.**
+
+## The guard in a capital path: `GuardedLendingDemo`
+
+A toy lending desk (testnet, play tokens with no value) prices 100 play-SNDKc through NAV Guard at 50% LTV, keyed to the real SNDKc address. On every borrow it also computes the double-counted limit, so the event shows the size of the bug it avoided.
+
+| | Limit | Result |
+|---|---|---|
+| Double-counted (nav_price × multiplier) | $315,984 | would have lent $100,000 |
+| NAV Guard | $39,498 | **Refused** $100,000 ([tx](https://sepolia.basescan.org/tx/0xf22db5da837744ae77cba036971ed575268972820a1206abad1955d3a8fa6e92)), **Borrowed** $30,000 ([tx](https://sepolia.basescan.org/tx/0xb59325eac9d4503d61ae01807b85d7798893183ea43e4f48aef7b278e83f8890)) |
+
+Desk: [0x3F757616d82f5051AAb0114d9F6B61135B3A5A82](https://sepolia.basescan.org/address/0x3F757616d82f5051AAb0114d9F6B61135B3A5A82). If the guard reports NO_NAV, STALE_NAV or MULTIPLIER_CHANGED, the limit is zero and every borrow is refused.
 
 ## Mainnet path, no publisher: `ChainlinkNAVGuard`
 
@@ -59,7 +70,7 @@ API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f9
 ## Run it
 
 ```bash
-forge test                       # 14 tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
+forge test                       # 17 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```

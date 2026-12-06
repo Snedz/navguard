@@ -15,6 +15,8 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
  <div class="card"><div class="big bad">8×</div><b>SNDKc</b> has multiplier 8. Its <code>nav_price</code> is already per token (total-return). Apply the multiplier again and the collateral is overvalued 8×. NAV Guard returns the official value only.</div>
  <div class="card"><div class="big" id="live">…</div>live <code>check()</code> reads from the Base Sepolia contract in your browser</div>
 </div>
+<h3>The guard stopping a bad loan (Base Sepolia, play tokens)</h3>
+<div class="card" id="desk"></div>
 <h3>Receipts on Base Sepolia</h3>
 <ul id="rcpt"></ul>
 <h3>Live guard status <button id="re">Re-read chain</button></h3>
@@ -30,10 +32,15 @@ async function call(to,sel,addr){const data=sel+addr.toLowerCase().replace("0x",
 const usd=e8=>"$"+(Number(e8)/1e8).toLocaleString(undefined,{maximumFractionDigits:2});
 async function load(){D=await (await fetch("data.json")).json();
  const priced=D.tokens.filter(t=>t.navE8>0);document.getElementById("cov").textContent=priced.length+" of "+D.tokens.length;
+ document.getElementById("desk").innerHTML=`A toy lending desk prices 100 play-SNDKc (stand-in for the real SNDKc at 50% LTV) through NAV Guard.<br>
+ Double-counted limit (the bug): <b class="bad">$315,984</b>. Guarded limit: <b class="ok">$39,498</b>.<br>
+ Borrow $100,000: <b class="bad">Refused</b> (<a href="${ex(D.desk.refused)}">tx</a>). Borrow $30,000: <b class="ok">Borrowed</b> (<a href="${ex(D.desk.borrowed)}">tx</a>).<br>
+ <span class="note">Play tokens with no value. No real asset moves. The desk exists to show the guard in a capital path.</span>`;
  const rc=document.getElementById("rcpt");
  rc.innerHTML=`<li>NAVGuard contract: <a href="https://sepolia.basescan.org/address/${D.guard}">${D.guard}</a></li>
  <li>GuardedQuote example: <a href="https://sepolia.basescan.org/address/${D.quote}">${D.quote}</a></li>
  <li>Publish batches (keccak256 of the official API response <span class="mono">${D.hash}</span>, fetched ${new Date(D.fetchedAt*1000).toISOString()}): ${D.publishTxs.map((h,i)=>`<a href="${ex(h)}">batch ${i+1}</a>`).join(", ")}</li>
+ <li>Lending demo desk: <a href="https://sepolia.basescan.org/address/${D.desk.address}">${D.desk.address}</a></li>
  <li>Quoted, SNDKc (100 tokens: official $78,996 vs $631,968 double-counted): <a href="${ex(D.quoteTxs.SNDKc)}">tx</a></li>
  <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>
  <li>MULTIPLIER_CHANGED in the wild: this <a href="${ex(D.multiplierChangeTx)}">publish</a> switched 12 multipliers from the API's float values to the exact onchain WAD values, so the guard refused those tokens until the next publish confirmed them.</li>`;
