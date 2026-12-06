@@ -19,10 +19,10 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
 <ul id="rcpt"></ul>
 <h3>Live guard status <button id="re">Re-read chain</button></h3>
 <div class="note">Each row is an <code>eth_call</code> to <code>NAVGuard.check(token)</code> on Base Sepolia (https://sepolia.base.org). Token keys are the real Base mainnet contract addresses.</div>
-<table><thead><tr><th>Token</th><th>Mainnet address</th><th>Guard says</th><th>Official value / token</th><th>Double-counted (bug)</th><th>Multiplier</th></tr></thead><tbody id="tb"></tbody></table>
+<table><thead><tr><th>Token</th><th>Mainnet address</th><th>Guard says</th><th>Official value / token</th><th>Double-counted (bug)</th><th>Multiplier</th><th>Official NAV updated</th></tr></thead><tbody id="tb"></tbody></table>
 <p class="note">Reasons: UNKNOWN (never published), STALE_PUBLISH (&gt;24h), NO_NAV (no official nav_price), STALE_NAV (nav_price_updated_at &gt;96h, feeds freeze off-hours and during corporate actions), MULTIPLIER_CHANGED (corporate action since the last publish). Showing all 13 priced tokens plus the first 12 without an official NAV. Not investment advice; not a price feed for trading; testnet.</p>
 <script>
-const RPC="https://sepolia.base.org";const R=["OK","UNKNOWN","STALE_PUBLISH","NO_NAV","STALE_NAV","MULTIPLIER_CHANGED"];
+const RPCS=["https://sepolia.base.org","https://base-sepolia-rpc.publicnode.com"];const R=["OK","UNKNOWN","STALE_PUBLISH","NO_NAV","STALE_NAV","MULTIPLIER_CHANGED"];
 let D;const ex=h=>`https://sepolia.basescan.org/tx/${h}`;
 async function call(to,sel,addr){const data=sel+addr.toLowerCase().replace("0x","").padStart(64,"0");
  const r=await fetch(RPC,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to,data},"latest"]})});
@@ -37,14 +37,17 @@ async function load(){D=await (await fetch("data.json")).json();
  <li>Quoted, SNDKc (100 tokens: official $78,996 vs $631,968 double-counted): <a href="${ex(D.quoteTxs.SNDKc)}">tx</a></li>
  <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>`;
  await read();}
+async function batch(reqs){for(const rpc of RPCS){try{const r=await fetch(rpc,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(reqs)});const j=await r.json();if(Array.isArray(j)&&j.every(x=>x.result))return Object.fromEntries(j.map(x=>[x.id,x.result]));}catch(e){}}throw new Error("rpc");}
+const enc=(sel,a)=>sel+a.toLowerCase().replace("0x","").padStart(64,"0");
 async function read(){const rows=[...D.tokens.filter(t=>t.navE8>0),...D.tokens.filter(t=>t.navE8==0).slice(0,12)];
- const tb=document.getElementById("tb");tb.innerHTML="";let n=0;
- for(const t of rows){let res="",val="",dbl="";try{const r=await call(D.guard,"0xc23697a8",t.address);
-   const ok=BigInt("0x"+r.slice(2,66))==1n,why=Number(BigInt("0x"+r.slice(66,130))),v=BigInt("0x"+r.slice(130,194));
-   const d=await call(D.guard,"0x1d11a126",t.address);n++;
-   res=ok?`<b class="ok">OK</b>`:`<b class="bad">${R[why]}</b>`;val=ok?usd(v):"refused";dbl=t.navE8>0?usd(BigInt(d)):"";
-  }catch(e){res="rpc error"}
-  const m=(Number(t.multiplierE18)/1e18);tb.insertAdjacentHTML("beforeend",`<tr><td>${t.symbol}</td><td class="mono">${t.address}</td><td>${res}</td><td>${val}</td><td>${dbl}</td><td>${m===1?"1":m.toPrecision(8)}</td></tr>`);}
- document.getElementById("live").textContent=n;}
+ const tb=document.getElementById("tb");tb.innerHTML="";let res={};
+ const reqs=[];rows.forEach((t,i)=>{reqs.push({jsonrpc:"2.0",id:2*i,method:"eth_call",params:[{to:D.guard,data:enc("0xc23697a8",t.address)},"latest"]});reqs.push({jsonrpc:"2.0",id:2*i+1,method:"eth_call",params:[{to:D.guard,data:enc("0x1d11a126",t.address)},"latest"]});});
+ let okrpc=true;try{res=await batch(reqs)}catch(e){okrpc=false}
+ let n=0;rows.forEach((t,i)=>{let g="rpc error",val="",dbl="";const r=res[2*i],d=res[2*i+1];
+  if(r){n++;const ok=BigInt("0x"+r.slice(2,66))==1n,why=Number(BigInt("0x"+r.slice(66,130))),v=BigInt("0x"+r.slice(130,194));
+   g=ok?`<b class="ok">OK</b>`:`<b class="bad">${R[why]}</b>`;val=ok?usd(v):"refused";dbl=t.navE8>0?usd(BigInt(d)):"";}
+  const m=(Number(t.multiplierE18)/1e18);const nu=t.navUpdatedAt?new Date(t.navUpdatedAt*1000).toISOString().slice(0,16).replace("T"," ")+"Z":"none";
+  tb.insertAdjacentHTML("beforeend",`<tr><td>${t.symbol}</td><td class="mono">${t.address}</td><td>${g}</td><td>${val}</td><td>${dbl}</td><td>${m===1?"1":m.toPrecision(8)}</td><td>${nu}</td></tr>`);});
+ document.getElementById("live").textContent=n+" of "+rows.length;}
 document.getElementById("re").onclick=read;load();
 </script></body></html>
