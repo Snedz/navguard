@@ -22,6 +22,10 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
 <div id="ans" style="margin-top:8px;font-size:16px"></div></div>
 <h3>The guard stopping a bad loan (Base Sepolia, play tokens)</h3>
 <div class="card" id="desk"></div>
+<h3>The guard in an index (Base Sepolia)</h3>
+<div class="card" id="ix">Loading the live index rebalance…</div>
+<h3>Publisher-free mainnet path, run on real Base mainnet state</h3>
+<div class="card">The mainnet contract <code>ChainlinkNAVGuard</code> reads the official Chainlink feed and each token's <code>multiplier()</code> directly. Read-only run at Base mainnet block 66,689,352: <b class="ok">SNDKc OK $789.96</b> per token, <b class="ok">TSLAc OK $405.88</b>, <b class="bad">RKTc NO_NAV</b>. <a href="https://github.com/Snedz/navguard/blob/main/receipts/mainnet-check.txt">Receipt and command</a> (no transaction; anyone can re-run it free).</div>
 <h3>Receipts on Base Sepolia</h3>
 <ul id="rcpt"></ul>
 <h3>Live guard status <button id="re">Re-read chain</button></h3>
@@ -70,5 +74,12 @@ document.getElementById("go").onclick=async()=>{const v=document.getElementById(
   const ok=BigInt("0x"+x.slice(2,66))==1n,why=Number(BigInt("0x"+x.slice(66,130))),val=BigInt("0x"+x.slice(130,194));
   a.innerHTML=(t?t.symbol+": ":"")+(ok?`<b class="ok">OK to price</b> at ${usd(val)} per token (official NAV, already includes the multiplier)`:`<b class="bad">Don't price it: ${R[why]}</b>`);}catch(e){a.textContent="RPC error, try again";}};
 document.getElementById("q").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("go").click();});
-document.getElementById("re").onclick=read;load();
+async function ix(){const IX=D.index.address;const sel={lastIncluded:"0x4a8d9a3c",lastLevelE8:"0x0b9fd1fd"};
+ const syms="ANTc CRCLc TSLAc GOOGLc SNDKc MSTRc RKTc FUNc LYFTc APPc QXOc QBTSc".split(" ");
+ const toks=syms.map(s=>D.tokens.find(t=>t.symbol==s));
+ const reqs=toks.map((t,i)=>({jsonrpc:"2.0",id:i,method:"eth_call",params:[{to:D.guard,data:enc("0xc23697a8",t.address)},"latest"]}));
+ try{const r=await batch(reqs);let kept=[],drop=[],sum=0n;toks.forEach((t,i)=>{const x=r[i];const ok=BigInt("0x"+x.slice(2,66))==1n;const why=Number(BigInt("0x"+x.slice(66,130)));const v=BigInt("0x"+x.slice(130,194));
+  if(ok){kept.push(`${t.symbol} ${usd(v)}`);sum+=v}else drop.push(`${t.symbol} (${R[why]})`)});
+  document.getElementById("ix").innerHTML=`Equal-weight index over 12 real tokenized stocks. Right now the guard keeps <b class="ok">${kept.length}</b>: ${kept.join(", ")}.<br>Drops <b class="bad">${drop.length}</b>: ${drop.join(", ")}.<br>Level: <b>${usd(kept.length?sum/BigInt(kept.length):0n)}</b>. Recorded on-chain in this <a href="${ex(D.index.tx)}">rebalance tx</a>.`;}catch(e){document.getElementById("ix").textContent="RPC error, reload"}}
+document.getElementById("re").onclick=read;load().then(ix);
 </script></body></html>

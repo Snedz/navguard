@@ -73,6 +73,12 @@ forge test --match-contract Fork --fork-url https://mainnet.base.org
 # testRealRKTcRefused: no official feed -> NO_NAV
 ```
 
+A read-only script runs it on real Base mainnet state with no key and no transaction ([`receipts/mainnet-check.txt`](receipts/mainnet-check.txt), block 66,689,352): SNDKc OK at $789.96 per token, TSLAc OK at $405.88, RKTc NO_NAV.
+
+```bash
+forge script script/MainnetCheck.s.sol --fork-url https://mainnet.base.org -vv
+```
+
 It is not deployed to mainnet (that needs real ETH). The testnet `NAVGuard` below is the live demo.
 
 ## Live receipts (Base Sepolia)

@@ -1,0 +1,15 @@
+# Read-only run of the publisher-free ChainlinkNAVGuard on real Base mainnet state
+# Command: forge script script/MainnetCheck.s.sol --fork-url https://mainnet.base.org -vv
+# Run: Sat Dec 5 2026 10:37 PM ET. No broadcast, no key, no cost.
+# reason codes: 0 OK, 3 NO_NAV. valuePerTokenE8 = USD per token, 8 decimals.
+== Logs ==
+  block: 66689352
+  SNDKc ok: 1
+  SNDKc reason: 0
+  SNDKc valuePerTokenE8: 78996000000
+  RKTc ok: 0
+  RKTc reason: 3
+  RKTc valuePerTokenE8: 0
+  TSLAc ok: 1
+  TSLAc reason: 0
+  TSLAc valuePerTokenE8: 40588400000
