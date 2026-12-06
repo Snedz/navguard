@@ -6,6 +6,7 @@
 <ul><li>"do not treat missing NAV data as a usable price." <b>223 of 236</b> tokenized stocks with live supply have no official NAV.</li>
 <li>"never settle or liquidate against a frozen feed." Feeds freeze off-hours and during corporate actions.</li>
 <li>Feeds publish "underlying price × multiplier", yet the docs also say "always apply the current multiplier". Apply it to <code>nav_price</code> and SNDKc (multiplier 8) is overvalued 8×: 100 SNDKc reads $631,968, not $78,996.</li></ul>
+<p><b>Proof the double count is real:</b> the official SNDKc Chainlink feed on Base mainnet answers 789.96, equal to the API's nav_price, while SNDKc's own multiplier() returns 8. Base's docs say the feed already publishes "underlying price × multiplier". Commands in the <a href="https://github.com/Snedz/navguard#proof-that-nav_price-is-already-per-token">README</a>.</p>
 <h2>The product</h2>
 <p>One call, <code>check(token) → (ok, reason, valuePerTokenE8)</code>. It fails closed with a reason (NO_NAV, STALE_NAV, MULTIPLIER_CHANGED, STALE_PUBLISH, UNKNOWN) and otherwise returns the official per-token value. Integration is three lines (<a href="https://github.com/Snedz/navguard/blob/main/src/examples/MyVault.sol">MyVault.sol</a>, interface <a href="https://github.com/Snedz/navguard/blob/main/src/INAVGuard.sol">INAVGuard.sol</a>).</p>
 <h2>Verify it yourself in 2 minutes</h2>

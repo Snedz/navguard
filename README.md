@@ -27,6 +27,14 @@ From the official API at the snapshot in `snapshots/` (fetched Dec 5, 2026):
 
 NAV Guard turns those rules into one onchain call.
 
+## Proof that `nav_price` is already per token
+
+1. The official Chainlink feed for SNDKc on Base mainnet (`0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA`, from `/nav-feeds`) answers **789.96** (8 decimals), the same as the API's `nav_price` ([receipt](receipts/mainnet-check.txt); `cast call 0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA "latestRoundData()(uint80,int256,uint256,uint256,uint80)" --rpc-url https://mainnet.base.org`).
+2. SNDKc's own `multiplier()` on Base mainnet returns **8e18** (`cast call 0xb200000000000000000000397293Cb8cda9a10c5 "multiplier()(uint256)" --rpc-url https://mainnet.base.org`).
+3. Base's docs: *"the feed publishes underlying price × multiplier"* and *"Token Price = Underlying Equity Market Price × Multiplier"*.
+
+So one SNDKc token is worth $789.96, and 100 tokens $78,996. Multiplying by 8 again gives $631,968.
+
 ## The docs this is built on (quoted)
 
 - *"do not treat missing NAV data as a usable price."* ([Tokenized Stocks API overview](https://docs.base.org/sdks/tokenized-stocks/overview))
