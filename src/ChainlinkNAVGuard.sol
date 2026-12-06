@@ -52,7 +52,9 @@ contract ChainlinkNAVGuard {
         (, int256 answer, , uint256 updatedAt,) = IAggregatorV3(f).latestRoundData();
         if (answer <= 0) return (false, Reason.NO_NAV, 0);
         if (block.timestamp > updatedAt + MAX_NAV_AGE) return (false, Reason.STALE_NAV, 0);
-        if (IB20Multiplier(token).multiplier() != ackedMultiplier[token]) return (false, Reason.MULTIPLIER_CHANGED, 0);
+        uint256 m = IB20Multiplier(token).multiplier();
+        if (m == 0) return (false, Reason.NO_NAV, 0);
+        if (m != ackedMultiplier[token]) return (false, Reason.MULTIPLIER_CHANGED, 0);
         return (true, Reason.OK, uint256(answer)); // per token, total-return, 8 decimals
     }
 }

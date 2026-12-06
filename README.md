@@ -2,7 +2,7 @@
 
 **Fail-closed pricing for Coinbase tokenized stocks on Base.** One onchain `check()` that lending desks, indexes and vaults call before they value a tokenized stock. The testnet demo relays official data with a hash receipt; the mainnet path (`ChainlinkNAVGuard`) has no publisher at all and reads the official Chainlink feeds directly. An onchain guard any lending, index or vault contract can call before it values a tokenized stock. It answers *"is it safe to price this, and at what official value?"* and says **no** when the official data says no.
 
-Live demo: https://snedz.github.io/navguard/ · Network: Base Sepolia (testnet) · Data: official [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview)
+Live demo: https://snedz.github.io/navguard/ · Video (60 s, captioned): https://snedz.github.io/navguard/navguard-demo.mp4 · Network: Base Sepolia (testnet) · Data: official [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview)
 
 ## Why
 
@@ -78,6 +78,10 @@ forge test                       # 18 unit tests + 2 mainnet fork tests: fail-cl
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```
+
+## Integration note
+
+`doubleCountedValuePerTokenE8()` exists only so the demo can show the size of the bug. Never use it to price anything; use `check()`.
 
 ## What it is not
 
