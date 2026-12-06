@@ -18,7 +18,7 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
 <h3>Receipts on Base Sepolia</h3>
 <ul id="rcpt"></ul>
 <h3>Live guard status <button id="re">Re-read chain</button></h3>
-<div class="note">Each row is an <code>eth_call</code> to <code>NAVGuard.check(token)</code> on Base Sepolia (https://sepolia.base.org). Token keys are the real Base mainnet contract addresses.</div>
+<div class="note">Each row is an <code>eth_call</code> to <code>NAVGuard.check(token)</code> on Base Sepolia (https://sepolia.base.org). Token keys are the real Base mainnet contract addresses. Before each publish, every NAV is checked against the official Chainlink feed on Base mainnet and every multiplier against the token's own <code>multiplier()</code>.</div>
 <table><thead><tr><th>Token</th><th>Mainnet address</th><th>Guard says</th><th>Official value / token</th><th>Double-counted (bug)</th><th>Multiplier</th><th>Official NAV updated</th></tr></thead><tbody id="tb"></tbody></table>
 <p class="note">Reasons: UNKNOWN (never published), STALE_PUBLISH (&gt;24h), NO_NAV (no official nav_price), STALE_NAV (nav_price_updated_at &gt;96h, feeds freeze off-hours and during corporate actions), MULTIPLIER_CHANGED (corporate action since the last publish). Showing all 13 priced tokens plus the first 12 without an official NAV. Not investment advice; not a price feed for trading; testnet.</p>
 <script>
@@ -35,7 +35,8 @@ async function load(){D=await (await fetch("data.json")).json();
  <li>GuardedQuote example: <a href="https://sepolia.basescan.org/address/${D.quote}">${D.quote}</a></li>
  <li>Publish batches (keccak256 of the official API response <span class="mono">${D.hash}</span>, fetched ${new Date(D.fetchedAt*1000).toISOString()}): ${D.publishTxs.map((h,i)=>`<a href="${ex(h)}">batch ${i+1}</a>`).join(", ")}</li>
  <li>Quoted, SNDKc (100 tokens: official $78,996 vs $631,968 double-counted): <a href="${ex(D.quoteTxs.SNDKc)}">tx</a></li>
- <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>`;
+ <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>
+ <li>MULTIPLIER_CHANGED in the wild: this <a href="${ex(D.multiplierChangeTx)}">publish</a> switched 12 multipliers from the API's float values to the exact onchain WAD values, so the guard refused those tokens until the next publish confirmed them.</li>`;
  await read();}
 async function batch(reqs){for(const rpc of RPCS){try{const r=await fetch(rpc,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(reqs)});const j=await r.json();if(Array.isArray(j)&&j.every(x=>x.result))return Object.fromEntries(j.map(x=>[x.id,x.result]));}catch(e){}}throw new Error("rpc");}
 const enc=(sel,a)=>sel+a.toLowerCase().replace("0x","").padStart(64,"0");

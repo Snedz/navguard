@@ -12,11 +12,14 @@ From the official API at the snapshot in `snapshots/` (fetched Dec 5, 2026):
 - **13** have `multiplier ≠ 1`. **SNDKc has multiplier 8.** `nav_price` is already a per-token, total-return value (underlying price × multiplier). An integrator who follows "always apply the multiplier" on top of `nav_price` values SNDKc collateral **8× too high** ($6,319.68 per token instead of $789.96).
 - NAV feeds **freeze** off-hours and during corporate actions. The docs say: *"never settle or liquidate against a frozen feed."*
 
-NAV Guard turns those three rules into one onchain call.
+- Found while building: the API returns `multiplier` as a JSON float, so 12 of 13 non-1 multipliers differ from the exact onchain WAD value in the last digits (GOOGLc: API `1000377118676784200`, onchain `1000377118676784179`). NAV Guard publishes the exact onchain value.
+
+NAV Guard turns those rules into one onchain call.
 
 ## How it works
 
 1. `publish.py` reads `GET https://api.coinbase.com/v1/tokenized-stocks`, saves the exact response to `snapshots/`, and posts each token's `nav_price`, `multiplier` and `nav_price_updated_at` to `NAVGuard` on Base Sepolia, keyed by the token's **real Base mainnet address**. Each batch logs `keccak256` of the raw API response, so anyone can re-hash the saved snapshot (`verify.py`) and match it to the `BatchPublished` event.
+   **Cross-checked against Base mainnet before every publish (read-only):** each `nav_price` must equal the official Chainlink feed's `latestRoundData()` answer (feed list from `/nav-feeds`), and each `multiplier` must match the token contract's own `multiplier()`. Anything that doesn't match is published as no-price. The Chainlink round time is used as `navUpdatedAt`.
 2. `NAVGuard.check(token)` returns `(ok, reason, valuePerTokenE8)`. It fails closed:
    - `UNKNOWN`: never published
    - `STALE_PUBLISH`: last publish older than 24h
@@ -31,12 +34,13 @@ NAV Guard turns those three rules into one onchain call.
 |---|---|
 | NAVGuard | [0x009960c48620a44b3eb769B9f138bFA9A3e6B70d](https://sepolia.basescan.org/address/0x009960c48620a44b3eb769B9f138bFA9A3e6B70d) |
 | GuardedQuote | [0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793](https://sepolia.basescan.org/address/0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793) |
-| Publish batch 1 (120 tokens) | [0xdf3061…0a33](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
-| Publish batch 2 (116 tokens) | [0x155846…e3f9](https://sepolia.basescan.org/tx/0x155846a26e4d9440347547e0e56c76ae88b2c6f4eb5463967535c70279b3e3f9) |
+| Publish, latest (all 13 NAVs match Chainlink on Base mainnet) | [batch 1](https://sepolia.basescan.org/tx/0x8d7819402ec4df9bf1d1d4f6c70a33d80273c04931e49aba80b99e5a5d73d66a), [batch 2](https://sepolia.basescan.org/tx/0xbc4f4ed78aa91b5d131721f75f8d680297ec511a0f7b0d5de7137b75a2b87104) |
+| MULTIPLIER_CHANGED fired: float→exact WAD switch on 12 tokens | [0x26e67c…eee3](https://sepolia.basescan.org/tx/0x26e67c64c2fa1d0c0ea5416364fa49f081d53752ca334c5294991c773f8aeee3) |
+| First publish (API only, before the cross-check) | [batch 1](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
 | Quoted: 100 SNDKc = $78,996 official vs $631,968 double-counted | [0x803f0b…1703](https://sepolia.basescan.org/tx/0x803f0b3bf4ae2679d58103d58a597f8c0818cf6d9764cb31fcf53845296a1703) |
 | Refused: RKTc, reason NO_NAV | [0xc487ca…b9d8](https://sepolia.basescan.org/tx/0xc487cad18264a06f74100e178d2a2ed2ea8dd2b35c29b5950a1b6dacff95b9d8) |
 
-API response hash for these batches: `0xfc08ca327805af3a390dc19a8ec8d8cb30f6f4a8b29f41e3c01183cf70b69269`.
+API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f95b14726f5cb99b8c3222067be7` (snapshot in `snapshots/`).
 
 ## Run it
 
@@ -49,7 +53,7 @@ GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a 
 ## What it is not
 
 - Not a trading tool and not a price feed for trading. It moves no tokens. Testnet only.
-- Not decentralized yet: one publisher key posts the official API data. The hash receipt makes every batch checkable; the next step is reading the official Chainlink feeds (`/nav-feeds`) directly onchain on Base mainnet instead of relaying the API.
+- Not decentralized yet: one publisher key posts the official API data. The hash receipt makes every batch checkable; every published NAV is already checked against the official Chainlink feed on mainnet; on a mainnet deploy the guard can read those feeds directly and drop the publisher.
 - No users yet. Built solo in one evening for Base Stocks Maxxing.
 
 MIT licence.
