@@ -81,5 +81,5 @@ async function ix(){const IX=D.index.address;
  try{const r=await batch(reqs);let kept=[],drop=[],sum=0n;toks.forEach((t,i)=>{const x=r[i];const ok=BigInt("0x"+x.slice(2,66))==1n;const why=Number(BigInt("0x"+x.slice(66,130)));const v=BigInt("0x"+x.slice(130,194));
   if(ok){kept.push(`${t.symbol} ${usd(v)}`);sum+=v}else drop.push(`${t.symbol} (${R[why]})`)});
   document.getElementById("ix").innerHTML=`Equal-weight index over 12 real tokenized stocks. Right now the guard keeps <b class="ok">${kept.length}</b>: ${kept.join(", ")}.<br>Drops <b class="bad">${drop.length}</b>: ${drop.join(", ")}.<br>Level: <b>${usd(kept.length?sum/BigInt(kept.length):0n)}</b>. Recorded on-chain in this <a href="${ex(D.index.tx)}">rebalance tx</a>.`;}catch(e){document.getElementById("ix").textContent="RPC error, reload"}}
-document.getElementById("re").onclick=read;load().then(ix);
+document.getElementById("re").onclick=read;load().then(ix).then(()=>{const q=new URLSearchParams(location.search).get("q");if(q){document.getElementById("q").value=q;document.getElementById("go").click();}});
 </script></body></html>
