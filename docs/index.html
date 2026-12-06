@@ -53,7 +53,7 @@ async function load(){D=await (await fetch("data.json")).json();
  <li>Guarded index rebalance: 12 candidates, 6 kept, 6 dropped for NO_NAV, level $284.65 (<a href="${ex(D.index.tx)}">tx</a>, contract <a href="https://sepolia.basescan.org/address/${D.index.address}">${D.index.address}</a>)</li>
  <li>Quoted, SNDKc (100 tokens: official $78,996 vs $631,968 double-counted): <a href="${ex(D.quoteTxs.SNDKc)}">tx</a></li>
  <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>
- <li>MULTIPLIER_CHANGED in the wild: this <a href="${ex(D.multiplierChangeTx)}">publish</a> switched 12 multipliers from the API's float values to the exact onchain WAD values, so the guard refused those tokens until the next publish confirmed them.</li>`;
+ <li>MULTIPLIER_CHANGED in the wild (on the <a href="https://sepolia.basescan.org/address/${D.v1Guard}">v1 guard</a>): this <a href="${ex(D.multiplierChangeTx)}">publish</a> switched 12 multipliers from the API's float values to the exact onchain WAD values, so the guard refused those tokens until the next publish confirmed them.</li>`;
  await read();}
 async function batch(reqs){for(const rpc of RPCS){try{const r=await fetch(rpc,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(reqs)});const j=await r.json();if(Array.isArray(j)&&j.every(x=>x.result))return Object.fromEntries(j.map(x=>[x.id,x.result]));}catch(e){}}throw new Error("rpc");}
 const enc=(sel,a)=>sel+a.toLowerCase().replace("0x","").padStart(64,"0");

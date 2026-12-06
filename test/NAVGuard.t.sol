@@ -60,6 +60,26 @@ contract NAVGuardTest {
         require(ok2, "unchanged stays ok");
     }
 
+    function testRepublishDoesNotLaunderMultiplierChange() public {
+        Vm vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+        vm.warp(block.timestamp + 3 hours);
+        uint64 oldNav = uint64(block.timestamp - 2 hours);
+        _pubAt(9e18, oldNav);                 // multiplier change seen, NAV not updated since
+        _pubAt(9e18, oldNav);                 // routine republish, same stale NAV time
+        (bool ok, NAVGuard.Reason r,) = g.check(SPLIT);
+        require(!ok && r == NAVGuard.Reason.MULTIPLIER_CHANGED, "still refused");
+        vm.warp(block.timestamp + 1 hours);
+        _pubAt(9e18, uint64(block.timestamp)); // official NAV updated after the change
+        (ok,,) = g.check(SPLIT);
+        require(ok, "cleared by a fresh official NAV");
+    }
+
+    function _pubAt(uint128 m3, uint64 navAt) internal {
+        address[] memory t = new address[](1); uint64[] memory n = new uint64[](1); uint128[] memory m = new uint128[](1); uint64[] memory u = new uint64[](1);
+        t[0] = SPLIT; n[0] = 790e8; m[0] = m3; u[0] = navAt;
+        g.publish(bytes32(0), 1, t, n, m, u);
+    }
+
     function testQuoteRefusesNoNav() public {
         (bool ok, uint256 usd) = q.quote(NONAV, 1e8);
         require(!ok && usd == 0, "quote nonav");

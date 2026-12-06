@@ -1,10 +1,10 @@
 {
- "fetchedAt": 1796526342,
- "apiResponseHash": "0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f95b14726f5cb99b8c3222067be7",
- "snapshot": "snapshots/1796526342.json",
+ "fetchedAt": 1796528524,
+ "apiResponseHash": "0x788a5a12b852eb5a007df4f0488800101b03c2a282061c1c930e7c8bf4aa2f0d",
+ "snapshot": "snapshots/1796528524.json",
  "txs": [
-  "0x8d7819402ec4df9bf1d1d4f6c70a33d80273c04931e49aba80b99e5a5d73d66a",
-  "0xbc4f4ed78aa91b5d131721f75f8d680297ec511a0f7b0d5de7137b75a2b87104"
+  "0x8ee113f92e9b1699d0143bb4a0eda3bae2f01194f9e72836c5c68f969923381c",
+  "0xc8e21ec62c24c44b8d6b970650c189cea458ad81bfe876bae9f3883fa88bf95c"
  ],
  "tokens": [
   {

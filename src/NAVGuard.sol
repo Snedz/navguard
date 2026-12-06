@@ -15,7 +15,8 @@ contract NAVGuard {
         uint128 multiplierE18; // shares per token, 18 decimals (WAD)
         uint64 updatedAt;      // block time of the publish
         uint64 navUpdatedAt;   // official nav_price_updated_at (unix seconds)
-        bool multiplierChanged; // multiplier differs from the previous publish
+        uint64 multiplierChangedAt; // block time a multiplier change was seen; 0 = none pending.
+                                    // Cleared only when the official NAV updates after the change.
     }
 
     address public immutable publisher;
@@ -24,7 +25,7 @@ contract NAVGuard {
     mapping(address => Status) public statusOf; // key = token's Base mainnet address
 
     event BatchPublished(bytes32 indexed apiResponseHash, uint64 fetchedAt, uint256 tokens, uint256 priced);
-    event StatusSet(address indexed token, uint64 navE8, uint128 multiplierE18, bool multiplierChanged);
+    event StatusSet(address indexed token, uint64 navE8, uint128 multiplierE18, bool multiplierChangePending);
 
     error NotPublisher();
     error LengthMismatch();
@@ -45,12 +46,14 @@ contract NAVGuard {
         uint256 priced;
         for (uint256 i; i < tokens.length; ++i) {
             Status storage s = statusOf[tokens[i]];
-            bool changed = s.updatedAt != 0 && s.multiplierE18 != multiplierE18[i];
+            if (s.updatedAt != 0 && s.multiplierE18 != multiplierE18[i]) s.multiplierChangedAt = uint64(block.timestamp);
+            // A republish alone never clears a pending change: the official NAV must update after it.
+            if (s.multiplierChangedAt != 0 && navUpdatedAt[i] > s.multiplierChangedAt) s.multiplierChangedAt = 0;
             s.navE8 = navE8[i];
             s.multiplierE18 = multiplierE18[i];
             s.updatedAt = uint64(block.timestamp);
             s.navUpdatedAt = navUpdatedAt[i];
-            s.multiplierChanged = changed;
+            bool changed = s.multiplierChangedAt != 0;
             if (navE8[i] != 0) ++priced;
             emit StatusSet(tokens[i], navE8[i], multiplierE18[i], changed);
         }
@@ -64,7 +67,7 @@ contract NAVGuard {
         if (block.timestamp > s.updatedAt + MAX_AGE) return (false, Reason.STALE_PUBLISH, 0);
         if (s.navE8 == 0) return (false, Reason.NO_NAV, 0);
         if (block.timestamp > s.navUpdatedAt + MAX_NAV_AGE) return (false, Reason.STALE_NAV, 0);
-        if (s.multiplierChanged) return (false, Reason.MULTIPLIER_CHANGED, 0);
+        if (s.multiplierChangedAt != 0) return (false, Reason.MULTIPLIER_CHANGED, 0);
         // nav_price is already per token (total-return). Do NOT multiply by the multiplier again.
         return (true, Reason.OK, s.navE8);
     }

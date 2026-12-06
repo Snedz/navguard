@@ -43,7 +43,7 @@ NAV Guard turns those rules into one onchain call.
    - `STALE_PUBLISH`: last publish older than 24h
    - `NO_NAV`: no official NAV, so no price is returned (never a guessed or last-known one)
    - `STALE_NAV`: `nav_price_updated_at` older than 96h (frozen feed)
-   - `MULTIPLIER_CHANGED`: the multiplier moved since the last publish (corporate action in progress)
+   - `MULTIPLIER_CHANGED`: the multiplier moved and the official NAV has not updated since (corporate action in progress). A routine republish cannot clear it; only a fresh official NAV can.
 3. `GuardedQuote` is a no-custody example: it values a position through the guard and emits `Quoted(token, amount, officialUsd, doubleCountedUsd)` or `Refused(token, amount, reason)`. `GuardedLendingDemo` (below) puts the guard in a borrow path with testnet play tokens. **Nothing here touches a real tokenized stock or offers trading.**
 
 ## The guard in a capital path: `GuardedLendingDemo`
@@ -53,13 +53,13 @@ A toy lending desk (testnet, play tokens with no value) prices 100 play-SNDKc th
 | | Limit | Result |
 |---|---|---|
 | Double-counted (nav_price × multiplier) | $315,984 | would have lent $100,000 |
-| NAV Guard | $39,498 | **Refused** $100,000 ([tx](https://sepolia.basescan.org/tx/0xf22db5da837744ae77cba036971ed575268972820a1206abad1955d3a8fa6e92)), **Borrowed** $30,000 ([tx](https://sepolia.basescan.org/tx/0xb59325eac9d4503d61ae01807b85d7798893183ea43e4f48aef7b278e83f8890)) |
+| NAV Guard | $39,498 | **Refused** $100,000 ([tx](https://sepolia.basescan.org/tx/0xf657e74cbe109e04d210c37d9f5da50dbe1475e53d8694c55a7ac9b05687f1c1)), **Borrowed** $30,000 ([tx](https://sepolia.basescan.org/tx/0x1ebe4fad8cec8b4091a92447bc8b3ed44a534401096225ba8ed08488a79b1b04)) |
 
-Desk: [0x3F757616d82f5051AAb0114d9F6B61135B3A5A82](https://sepolia.basescan.org/address/0x3F757616d82f5051AAb0114d9F6B61135B3A5A82). If the guard reports NO_NAV, STALE_NAV or MULTIPLIER_CHANGED, the limit is zero and every borrow is refused.
+Desk: [0x36939228FAD54e6176377bfE5913793f724244dc](https://sepolia.basescan.org/address/0x36939228FAD54e6176377bfE5913793f724244dc). If the guard reports NO_NAV, STALE_NAV or MULTIPLIER_CHANGED, the limit is zero and every borrow is refused.
 
 ## The guard in an index: `GuardedIndex`
 
-An equal-weight index (no custody) of 12 real tokenized stocks: ANTc, CRCLc, TSLAc, GOOGLc, SNDKc, MSTRc, RKTc, FUNc, LYFTc, APPc, QXOc, QBTSc. `rebalance()` keeps only names the guard says are safe to price and logs each dropped name with its reason. Live run: **6 kept, 6 dropped (NO_NAV), level $284.65** ([tx](https://sepolia.basescan.org/tx/0x6162b87142793304d51b0d300450071ba582fab010d99be35c9f086ce09ac2c0)).
+An equal-weight index (no custody) of 12 real tokenized stocks: ANTc, CRCLc, TSLAc, GOOGLc, SNDKc, MSTRc, RKTc, FUNc, LYFTc, APPc, QXOc, QBTSc. `rebalance()` keeps only names the guard says are safe to price and logs each dropped name with its reason. Live run: **6 kept, 6 dropped (NO_NAV), level $284.65** ([tx](https://sepolia.basescan.org/tx/0x029cd1a96d4cee30a6ec1aab5738c890bc5f4d1b2226cba279e3324d634c2d39)).
 
 ## Mainnet path, no publisher: `ChainlinkNAVGuard`
 
@@ -85,20 +85,20 @@ It is not deployed to mainnet (that needs real ETH). The testnet `NAVGuard` belo
 
 | What | Link |
 |---|---|
-| NAVGuard | [0x009960c48620a44b3eb769B9f138bFA9A3e6B70d](https://sepolia.basescan.org/address/0x009960c48620a44b3eb769B9f138bFA9A3e6B70d) |
-| GuardedQuote | [0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793](https://sepolia.basescan.org/address/0x9022fBBBeFC9EBa6fBbC064d06d823D546E0A793) |
-| Publish, latest (all 13 NAVs match Chainlink on Base mainnet) | [batch 1](https://sepolia.basescan.org/tx/0x8d7819402ec4df9bf1d1d4f6c70a33d80273c04931e49aba80b99e5a5d73d66a), [batch 2](https://sepolia.basescan.org/tx/0xbc4f4ed78aa91b5d131721f75f8d680297ec511a0f7b0d5de7137b75a2b87104) |
-| MULTIPLIER_CHANGED fired: float→exact WAD switch on 12 tokens | [0x26e67c…eee3](https://sepolia.basescan.org/tx/0x26e67c64c2fa1d0c0ea5416364fa49f081d53752ca334c5294991c773f8aeee3) |
-| First publish (API only, before the cross-check) | [batch 1](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
-| Quoted: 100 SNDKc = $78,996 official vs $631,968 double-counted | [0x803f0b…1703](https://sepolia.basescan.org/tx/0x803f0b3bf4ae2679d58103d58a597f8c0818cf6d9764cb31fcf53845296a1703) |
-| Refused: RKTc, reason NO_NAV | [0xc487ca…b9d8](https://sepolia.basescan.org/tx/0xc487cad18264a06f74100e178d2a2ed2ea8dd2b35c29b5950a1b6dacff95b9d8) |
+| NAVGuard | [0x27e06070cd222F06c9D6d599207f87EE4Dcd2DbE](https://sepolia.basescan.org/address/0x27e06070cd222F06c9D6d599207f87EE4Dcd2DbE) |
+| GuardedQuote | [0x950B1378C1d37ec1417e9B52c62Ae85e2ef87b77](https://sepolia.basescan.org/address/0x950B1378C1d37ec1417e9B52c62Ae85e2ef87b77) |
+| Publish, v2 guard (all 13 NAVs match Chainlink on Base mainnet) | [batch 1](https://sepolia.basescan.org/tx/0x8ee113f92e9b1699d0143bb4a0eda3bae2f01194f9e72836c5c68f969923381c), [batch 2](https://sepolia.basescan.org/tx/0xc8e21ec62c24c44b8d6b970650c189cea458ad81bfe876bae9f3883fa88bf95c) |
+| MULTIPLIER_CHANGED fired on the v1 guard ([0x009960…B70d](https://sepolia.basescan.org/address/0x009960c48620a44b3eb769B9f138bFA9A3e6B70d)): float→exact WAD switch on 12 tokens | [0x26e67c…eee3](https://sepolia.basescan.org/tx/0x26e67c64c2fa1d0c0ea5416364fa49f081d53752ca334c5294991c773f8aeee3) |
+| First publish on the v1 guard (API only, before the cross-check) | [batch 1](https://sepolia.basescan.org/tx/0xdf3061503976a56b23eff2bfd0e377da6ac35128c3aa4aea8355cdabfe900a33) |
+| Quoted: 100 SNDKc = $78,996 official vs $631,968 double-counted | [0xc2e1ab…fb4b](https://sepolia.basescan.org/tx/0xc2e1abc20dd38963f8f2b59bb5413158c88b4d8cf57cae2232d1877e8e75fb4b) |
+| Refused: RKTc, reason NO_NAV | [0xe60802…1aec](https://sepolia.basescan.org/tx/0xe60802d705abbdcf717b4cf312fa0c76975ca58ba85ab076bafec92c66cd1aec) |
 
-API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f95b14726f5cb99b8c3222067be7` (snapshot in `snapshots/`).
+API response hash of the latest batch: `0x788a5a12b852eb5a007df4f0488800101b03c2a282061c1c930e7c8bf4aa2f0d` (snapshot in `snapshots/`).
 
 ## Run it
 
 ```bash
-forge test                       # 19 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
+forge test                       # 20 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```
