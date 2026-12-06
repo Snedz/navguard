@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAV Guard: judge one-pager</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 16px;color:#111}h1{margin:0}h2{margin-top:26px;font-size:19px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eee;padding:6px;text-align:left;font-size:14px}code{background:#f3f4f6;padding:1px 4px;border-radius:4px}a{color:#0052ff}.k{font-size:13px;color:#555}</style></head><body>
+<h1>NAV Guard: judge one-pager</h1>
+<p><b>Track:</b> Programmable Stock Markets (market infrastructure). <b>Network:</b> Base Sepolia demo; publisher-free mainnet contract tested against real Base mainnet state. <b>Built:</b> solo, Dec 5, 2026.</p>
+<h2>The problem, in Base's own words</h2>
+<ul><li>"do not treat missing NAV data as a usable price." <b>223 of 236</b> tokenized stocks with live supply have no official NAV.</li>
+<li>"never settle or liquidate against a frozen feed." Feeds freeze off-hours and during corporate actions.</li>
+<li>Feeds publish "underlying price × multiplier", yet the docs also say "always apply the current multiplier". Apply it to <code>nav_price</code> and SNDKc (multiplier 8) is overvalued 8×: 100 SNDKc reads $631,968, not $78,996.</li></ul>
+<h2>The product</h2>
+<p>One call, <code>check(token) → (ok, reason, valuePerTokenE8)</code>. It fails closed with a reason (NO_NAV, STALE_NAV, MULTIPLIER_CHANGED, STALE_PUBLISH, UNKNOWN) and otherwise returns the official per-token value. Integration is three lines (<a href="https://github.com/Snedz/navguard/blob/main/src/examples/MyVault.sol">MyVault.sol</a>, interface <a href="https://github.com/Snedz/navguard/blob/main/src/INAVGuard.sol">INAVGuard.sol</a>).</p>
+<h2>Verify it yourself in 2 minutes</h2>
+<table><tr><th>Check</th><th>Where</th></tr>
+<tr><td>Type a ticker (SNDKc, RKTc) and get the live on-chain answer</td><td><a href="./#check">demo page</a></td></tr>
+<tr><td>Borrow of $100,000 refused (bug limit $315,984, guarded $39,498)</td><td><a href="https://sepolia.basescan.org/tx/0xf22db5da837744ae77cba036971ed575268972820a1206abad1955d3a8fa6e92">tx</a></td></tr>
+<tr><td>Borrow of $30,000 allowed</td><td><a href="https://sepolia.basescan.org/tx/0xb59325eac9d4503d61ae01807b85d7798893183ea43e4f48aef7b278e83f8890">tx</a></td></tr>
+<tr><td>Index rebalance: 6 kept, 6 dropped for NO_NAV</td><td><a href="https://sepolia.basescan.org/tx/0x6162b87142793304d51b0d300450071ba582fab010d99be35c9f086ce09ac2c0">tx</a></td></tr>
+<tr><td>Official data published for 236 tokens, with keccak256 of the API response</td><td><a href="https://sepolia.basescan.org/tx/0x8d7819402ec4df9bf1d1d4f6c70a33d80273c04931e49aba80b99e5a5d73d66a">batch 1</a>, <a href="https://sepolia.basescan.org/tx/0xbc4f4ed78aa91b5d131721f75f8d680297ec511a0f7b0d5de7137b75a2b87104">batch 2</a></td></tr>
+<tr><td>MULTIPLIER_CHANGED fired on 12 tokens (API float → exact on-chain WAD)</td><td><a href="https://sepolia.basescan.org/tx/0x26e67c64c2fa1d0c0ea5416364fa49f081d53752ca334c5294991c773f8aeee3">tx</a></td></tr>
+<tr><td>Publisher-free mainnet path on real Base mainnet state</td><td><code>forge test --match-contract Fork --fork-url https://mainnet.base.org</code></td></tr>
+<tr><td>60-second captioned video</td><td><a href="navguard-demo.mp4">mp4</a></td></tr></table>
+<h2>Honest limits</h2>
+<ul><li>Testnet demo; the lending desk and index use valueless play tokens. Nothing offers trading, lending or custody to anyone.</li>
+<li>On testnet one publisher relays the official API; every value is cross-checked against the official Chainlink feed and the token's <code>multiplier()</code> on Base mainnet, and every batch carries a hash receipt. The mainnet contract needs no publisher.</li>
+<li>No outside integrators yet.</li></ul>
+<p class="k">Code: <a href="https://github.com/Snedz/navguard">github.com/Snedz/navguard</a> · MIT</p></body></html>

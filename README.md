@@ -4,6 +4,17 @@
 
 Live demo: https://snedz.github.io/navguard/ · Video (60 s, captioned): https://snedz.github.io/navguard/navguard-demo.mp4 · Network: Base Sepolia (testnet) · Data: official [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview)
 
+## Integrate in three lines
+
+```solidity
+import {INAVGuard} from "navguard/src/INAVGuard.sol";
+(bool ok, uint8 reason, uint256 perTokenE8) = guard.check(stockToken);
+if (!ok) revert DontPrice(stockToken, reason);   // fail closed
+uint256 valueE8 = perTokenE8 * amountE8 / 1e8;   // multiplier already included
+```
+
+Full example: [`src/examples/MyVault.sol`](src/examples/MyVault.sol). Judges: [2-minute one-pager](https://snedz.github.io/navguard/judges.html).
+
 ## Why
 
 From the official API at the snapshot in `snapshots/` (fetched Dec 5, 2026):
@@ -81,7 +92,7 @@ API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f9
 ## Run it
 
 ```bash
-forge test                       # 18 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
+forge test                       # 19 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```
