@@ -29,6 +29,7 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
 <h3>Publisher-free mainnet path, run on real Base mainnet state</h3>
 <div class="card">The mainnet contract <code>ChainlinkNAVGuard</code> reads the official Chainlink feed and each token's <code>multiplier()</code> directly. Read-only run at Base mainnet block 66,689,352: <b class="ok">SNDKc OK $789.96</b> per token, <b class="ok">TSLAc OK $405.88</b>, <b class="bad">RKTc NO_NAV</b>. <a href="https://github.com/Snedz/navguard/blob/main/receipts/mainnet-check.txt">Receipt and command</a> (no transaction; anyone can re-run it free).</div>
 <h3>Receipts on Base Sepolia</h3>
+<p class="note" id="fresh"></p>
 <ul id="rcpt"></ul>
 <h3>Live guard status <button id="re">Re-read chain</button></h3>
 <div class="note">Each row is an <code>eth_call</code> to <code>NAVGuard.check(token)</code> on Base Sepolia (https://sepolia.base.org). Token keys are the real Base mainnet contract addresses. Before each publish, every NAV is checked against the official Chainlink feed on Base mainnet and every multiplier against the token's own <code>multiplier()</code>.</div>
@@ -47,6 +48,7 @@ async function load(){D=await (await fetch("data.json")).json();
  Double-counted limit (the bug): <b class="bad">$315,984</b>. Guarded limit: <b class="ok">$39,498</b>.<br>
  Borrow $100,000: <b class="bad">Refused</b> (<a href="${ex(D.desk.refused)}">tx</a>). Borrow $30,000: <b class="ok">Borrowed</b> (<a href="${ex(D.desk.borrowed)}">tx</a>).<br>
  <span class="note">Play tokens with no value. No real asset moves. The desk exists to show the guard in a capital path.</span>`;
+ document.getElementById("fresh").innerHTML=`Snapshot in this page: ${new Date(D.fetchedAt*1000).toISOString().slice(0,16).replace("T"," ")} UTC. A keeper republishes the official data every 6 hours; the live table below reads the chain, so if publishing ever stopped for 24h you would see STALE_PUBLISH everywhere (fail closed, by design).`;
  const rc=document.getElementById("rcpt");
  rc.innerHTML=`<li>NAVGuard contract: <a href="https://sepolia.basescan.org/address/${D.guard}">${D.guard}</a></li>
  <li>GuardedQuote example: <a href="https://sepolia.basescan.org/address/${D.quote}">${D.quote}</a></li>
