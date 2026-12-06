@@ -63,6 +63,8 @@ for t in toks:
 print("crosscheck failures:", [(r[3], r[6]) for r in rows if not r[5]])
 print(f"snapshot {path} keccak {h} tokens_with_supply={len(rows)} priced={sum(1 for r in rows if r[1])}")
 if "--dry" in sys.argv: sys.exit(0)
+if "PK" not in os.environ:
+    sys.exit("Set PK (a TESTNET key) in the environment. Never commit it.")
 txs = []
 for i in range(0, len(rows), BATCH):
     b = rows[i:i+BATCH]

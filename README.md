@@ -1,6 +1,6 @@
 # NAV Guard
 
-**Fail-closed pricing for Coinbase tokenized stocks on Base.** An onchain guard any lending, index or vault contract can call before it values a tokenized stock. It answers *"is it safe to price this, and at what official value?"* and says **no** when the official data says no.
+**Fail-closed pricing for Coinbase tokenized stocks on Base.** One onchain `check()` that lending desks, indexes and vaults call before they value a tokenized stock. The testnet demo relays official data with a hash receipt; the mainnet path (`ChainlinkNAVGuard`) has no publisher at all and reads the official Chainlink feeds directly. An onchain guard any lending, index or vault contract can call before it values a tokenized stock. It answers *"is it safe to price this, and at what official value?"* and says **no** when the official data says no.
 
 Live demo: https://snedz.github.io/navguard/ · Network: Base Sepolia (testnet) · Data: official [Coinbase Tokenized Stocks API](https://docs.base.org/sdks/tokenized-stocks/overview)
 
@@ -39,6 +39,10 @@ A toy lending desk (testnet, play tokens with no value) prices 100 play-SNDKc th
 
 Desk: [0x3F757616d82f5051AAb0114d9F6B61135B3A5A82](https://sepolia.basescan.org/address/0x3F757616d82f5051AAb0114d9F6B61135B3A5A82). If the guard reports NO_NAV, STALE_NAV or MULTIPLIER_CHANGED, the limit is zero and every borrow is refused.
 
+## The guard in an index: `GuardedIndex`
+
+An equal-weight index (no custody) of 12 real tokenized stocks: ANTc, CRCLc, TSLAc, GOOGLc, SNDKc, MSTRc, RKTc, FUNc, LYFTc, APPc, QXOc, QBTSc. `rebalance()` keeps only names the guard says are safe to price and logs each dropped name with its reason. Live run: **6 kept, 6 dropped (NO_NAV), level $284.65** ([tx](https://sepolia.basescan.org/tx/0x6162b87142793304d51b0d300450071ba582fab010d99be35c9f086ce09ac2c0)).
+
 ## Mainnet path, no publisher: `ChainlinkNAVGuard`
 
 `src/ChainlinkNAVGuard.sol` has the same `check()` but reads the official Coinbase Chainlink NAV feed and the token's own `multiplier()` directly on Base mainnet. A moved multiplier is refused until anyone calls `ackMultiplier()` after the feed has updated again (the docs say the feed freezes during a corporate action and resumes only when price and multiplier both reflect it).
@@ -70,7 +74,7 @@ API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f9
 ## Run it
 
 ```bash
-forge test                       # 17 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
+forge test                       # 18 unit tests + 2 mainnet fork tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```

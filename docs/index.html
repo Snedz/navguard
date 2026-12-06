@@ -41,6 +41,7 @@ async function load(){D=await (await fetch("data.json")).json();
  <li>GuardedQuote example: <a href="https://sepolia.basescan.org/address/${D.quote}">${D.quote}</a></li>
  <li>Publish batches (keccak256 of the official API response <span class="mono">${D.hash}</span>, fetched ${new Date(D.fetchedAt*1000).toISOString()}): ${D.publishTxs.map((h,i)=>`<a href="${ex(h)}">batch ${i+1}</a>`).join(", ")}</li>
  <li>Lending demo desk: <a href="https://sepolia.basescan.org/address/${D.desk.address}">${D.desk.address}</a></li>
+ <li>Guarded index rebalance: 12 candidates, 6 kept, 6 dropped for NO_NAV, level $284.65 (<a href="${ex(D.index.tx)}">tx</a>, contract <a href="https://sepolia.basescan.org/address/${D.index.address}">${D.index.address}</a>)</li>
  <li>Quoted, SNDKc (100 tokens: official $78,996 vs $631,968 double-counted): <a href="${ex(D.quoteTxs.SNDKc)}">tx</a></li>
  <li>Refused, RKTc (NO_NAV): <a href="${ex(D.quoteTxs.RKTc)}">tx</a></li>
  <li>MULTIPLIER_CHANGED in the wild: this <a href="${ex(D.multiplierChangeTx)}">publish</a> switched 12 multipliers from the API's float values to the exact onchain WAD values, so the guard refused those tokens until the next publish confirmed them.</li>`;
