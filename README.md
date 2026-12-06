@@ -28,6 +28,20 @@ NAV Guard turns those rules into one onchain call.
    - `MULTIPLIER_CHANGED`: the multiplier moved since the last publish (corporate action in progress)
 3. `GuardedQuote` is an example integration. It values a position through the guard and emits `Quoted(token, amount, officialUsd, doubleCountedUsd)` or `Refused(token, amount, reason)`. **It holds no tokens and has no transfer, swap or order functions.**
 
+## Mainnet path, no publisher: `ChainlinkNAVGuard`
+
+`src/ChainlinkNAVGuard.sol` has the same `check()` but reads the official Coinbase Chainlink NAV feed and the token's own `multiplier()` directly on Base mainnet. A moved multiplier is refused until anyone calls `ackMultiplier()` after the feed has updated again (the docs say the feed freezes during a corporate action and resumes only when price and multiplier both reflect it).
+
+It is tested against **real Base mainnet state** with a read-only fork, no transactions and no cost:
+
+```bash
+forge test --match-contract Fork --fork-url https://mainnet.base.org
+# testRealSNDKcIsPricedPerToken: real SNDKc feed, multiplier 8e18, OK
+# testRealRKTcRefused: no official feed -> NO_NAV
+```
+
+It is not deployed to mainnet (that needs real ETH). The testnet `NAVGuard` below is the live demo.
+
 ## Live receipts (Base Sepolia)
 
 | What | Link |
@@ -45,7 +59,7 @@ API response hash of the latest batch: `0x14d9a32b5fcba2a796dd1bfc5883d43ab1a1f9
 ## Run it
 
 ```bash
-forge test                       # 10 tests: fail-closed reasons, per-token value, double-count size, staleness
+forge test                       # 14 tests: fail-closed reasons, per-token value, double-count size, staleness, split refused until ack
 python3 verify.py                # re-hash the saved official snapshot
 GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a fresh batch (never commit a key)
 ```
