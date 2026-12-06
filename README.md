@@ -16,6 +16,13 @@ From the official API at the snapshot in `snapshots/` (fetched Dec 5, 2026):
 
 NAV Guard turns those rules into one onchain call.
 
+## The docs this is built on (quoted)
+
+- *"do not treat missing NAV data as a usable price."* ([Tokenized Stocks API overview](https://docs.base.org/sdks/tokenized-stocks/overview))
+- *"Normal (paused = false): the feed publishes underlying price × multiplier."* and *"Coinbase feeds report Total Return Values"* ([List tokenized stocks: Price Feeds](https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks)). So `nav_price` is already per token.
+- *"One B20 token does not permanently equal one share. Always apply the current multiplier when converting between token units and the number of underlying shares."* (same page). Correct for shares, wrong on top of `nav_price`: that is the double count.
+- *"never settle or liquidate against a frozen feed."* (same page)
+
 ## How it works
 
 1. `publish.py` reads `GET https://api.coinbase.com/v1/tokenized-stocks`, saves the exact response to `snapshots/`, and posts each token's `nav_price`, `multiplier` and `nav_price_updated_at` to `NAVGuard` on Base Sepolia, keyed by the token's **real Base mainnet address**. Each batch logs `keccak256` of the raw API response, so anyone can re-hash the saved snapshot (`verify.py`) and match it to the `BatchPublished` event.
@@ -82,6 +89,10 @@ GUARD=<address> PK=<testnet key from your env> python3 publish.py   # publish a 
 ## Integration note
 
 `doubleCountedValuePerTokenE8()` exists only so the demo can show the size of the bug. Never use it to price anything; use `check()`.
+
+## Keeping it fresh
+
+`STALE_PUBLISH` fires 24h after the last publish, by design. A keeper republishes the official data every 6 hours on Base Sepolia; if it ever stops, the guard refuses everything instead of serving old data.
 
 ## What it is not
 
