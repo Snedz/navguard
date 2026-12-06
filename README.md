@@ -69,6 +69,17 @@ Desk: [0x36939228FAD54e6176377bfE5913793f724244dc](https://sepolia.basescan.org/
 
 An equal-weight index (no custody) of 12 real tokenized stocks: ANTc, CRCLc, TSLAc, GOOGLc, SNDKc, MSTRc, RKTc, FUNc, LYFTc, APPc, QXOc, QBTSc. `rebalance()` keeps only names the guard says are safe to price and logs each dropped name with its reason. Live run: **6 kept, 6 dropped (NO_NAV), level $284.65** ([tx](https://sepolia.basescan.org/tx/0x029cd1a96d4cee30a6ec1aab5738c890bc5f4d1b2226cba279e3324d634c2d39)).
 
+## Corporate-action drill (simulated, on-chain)
+
+The live guard only ever carries official data, so a split can't be faked on it. A separate **drill guard** runs the same code with clearly simulated data on a dummy token id (NAV kept constant for simplicity) to show the corporate-action logic on-chain:
+
+| Step (drill guard [0x5bF200…](https://sepolia.basescan.org/address/0x5bF2007658C6493FCB2D5Fc38956bfa1FfaE5E31), simulated data) | Guard says | Tx |
+|---|---|---|
+| 1. Normal publish, multiplier 1 | OK | [tx](https://sepolia.basescan.org/tx/0x6ac3c81346bef7be519675a25b2a2d3d7c009172f0c816de7799e9df5cc3d272) |
+| 2. Simulated 10:1 split: multiplier 10, NAV feed frozen | **MULTIPLIER_CHANGED** | [tx](https://sepolia.basescan.org/tx/0x5856aa1137123db09bcd299ea4fcb101c7622898981dd44526ee5c8ea73eaf9b) |
+| 3. Routine keeper republish, feed still frozen | **still MULTIPLIER_CHANGED** | [tx](https://sepolia.basescan.org/tx/0x19091ee79a36870160571e4d468f0e4704fad2e4718e7f4e0352ff421e5f8b53) |
+| 4. Feed resumes with a fresh NAV time | OK | [tx](https://sepolia.basescan.org/tx/0xedeeb61e9ea7d8220695aa9ab4de8c50636b24d87b74f0f9f91f380b7104fb79) |
+
 ## Mainnet path, no publisher: `ChainlinkNAVGuard`
 
 `src/ChainlinkNAVGuard.sol` has the same `check()` but reads the official Coinbase Chainlink NAV feed and the token's own `multiplier()` directly on Base mainnet. A moved multiplier is refused until anyone calls `ackMultiplier()` after the feed has updated again (the docs say the feed freezes during a corporate action and resumes only when price and multiplier both reflect it).

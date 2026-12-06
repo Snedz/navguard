@@ -24,6 +24,8 @@ a{color:#0052ff}.note{font-size:12px;color:#666}button{background:#0052ff;color:
 <div class="card" id="desk"></div>
 <h3>The guard in an index (Base Sepolia)</h3>
 <div class="card" id="ix">Loading the live index rebalance…</div>
+<h3>Corporate-action drill (simulated data, separate drill guard)</h3>
+<div class="card">Same contract, dummy token, clearly simulated values: normal publish <b class="ok">OK</b> (<a href="https://sepolia.basescan.org/tx/0x6ac3c81346bef7be519675a25b2a2d3d7c009172f0c816de7799e9df5cc3d272">tx</a>) → simulated 10:1 split while the feed is frozen <b class="bad">MULTIPLIER_CHANGED</b> (<a href="https://sepolia.basescan.org/tx/0x5856aa1137123db09bcd299ea4fcb101c7622898981dd44526ee5c8ea73eaf9b">tx</a>) → routine republish <b class="bad">still refused</b> (<a href="https://sepolia.basescan.org/tx/0x19091ee79a36870160571e4d468f0e4704fad2e4718e7f4e0352ff421e5f8b53">tx</a>) → feed resumes <b class="ok">OK</b> (<a href="https://sepolia.basescan.org/tx/0xedeeb61e9ea7d8220695aa9ab4de8c50636b24d87b74f0f9f91f380b7104fb79">tx</a>). The live guard never carries simulated data.</div>
 <h3>Publisher-free mainnet path, run on real Base mainnet state</h3>
 <div class="card">The mainnet contract <code>ChainlinkNAVGuard</code> reads the official Chainlink feed and each token's <code>multiplier()</code> directly. Read-only run at Base mainnet block 66,689,352: <b class="ok">SNDKc OK $789.96</b> per token, <b class="ok">TSLAc OK $405.88</b>, <b class="bad">RKTc NO_NAV</b>. <a href="https://github.com/Snedz/navguard/blob/main/receipts/mainnet-check.txt">Receipt and command</a> (no transaction; anyone can re-run it free).</div>
 <h3>Receipts on Base Sepolia</h3>
